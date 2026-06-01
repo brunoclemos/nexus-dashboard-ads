@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nexus Propriedades · Dashboard de Tráfego</title>
+<meta name="description" content="Dashboard de performance de campanhas — Nexus Propriedades" />
+<link rel="icon" type="image/png" href="assets/symbol.png" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0B0D11; --panel:#14171E; --panel-2:#191D26; --line:rgba(255,255,255,.07);
+    --line-strong:rgba(255,255,255,.13); --txt:#EDEFF3; --muted:#8B919E; --muted-2:#5C616D;
+    --o1:#FF4D00; --o2:#FF9100; --grad:linear-gradient(135deg,#FF4D00 0%,#FF9100 100%);
+    --grad-soft:linear-gradient(135deg,rgba(255,77,0,.16),rgba(255,145,0,.16));
+    --green:#2FC66B; --red:#FF5470; --blue:#4C8DFF;
+    --r:16px; --shadow:0 8px 30px rgba(0,0,0,.35);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{scroll-behavior:smooth}
+  body{
+    background:var(--bg); color:var(--txt); font-family:'Inter',system-ui,-apple-system,sans-serif;
+    -webkit-font-smoothing:antialiased; line-height:1.4; min-height:100vh;
+    background-image:radial-gradient(1200px 600px at 85% -10%, rgba(255,109,0,.10), transparent 60%),
+                     radial-gradient(900px 500px at -10% 0%, rgba(255,77,0,.06), transparent 55%);
+  }
+  .wrap{max-width:1320px;margin:0 auto;padding:0 22px}
+
+  /* HEADER */
+  header.top{position:sticky;top:0;z-index:50;backdrop-filter:blur(14px);
+    background:rgba(11,13,17,.82);border-bottom:1px solid var(--line)}
+  .top-in{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:14px 0}
+  .brand{display:flex;align-items:center;gap:13px}
+  .brand img{width:42px;height:42px;border-radius:11px;display:block}
+  .brand .name{font-weight:800;font-size:21px;letter-spacing:-.02em;line-height:1}
+  .brand .name b{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .brand .sub{font-size:9.5px;letter-spacing:.16em;color:var(--muted);font-weight:600;margin-top:4px}
+  .top-meta{text-align:right;font-size:12px;color:var(--muted)}
+  .top-meta b{color:var(--txt);font-weight:600}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--o2);
+    background:var(--grad-soft);border:1px solid rgba(255,145,0,.25);padding:5px 11px;border-radius:999px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 3px rgba(47,198,107,.18)}
+
+  /* HERO TITLE */
+  .hero{padding:34px 0 8px}
+  .hero h1{font-size:30px;font-weight:800;letter-spacing:-.025em}
+  .hero p{color:var(--muted);font-size:14px;margin-top:7px;max-width:680px}
+
+  /* FILTER BAR */
+  .filters{position:sticky;top:71px;z-index:40;background:rgba(11,13,17,.9);backdrop-filter:blur(12px);
+    border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:18px 0 24px;
+    display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;box-shadow:var(--shadow)}
+  .fgroup{display:flex;flex-direction:column;gap:7px}
+  .fgroup>label{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted-2);font-weight:700}
+  .presets{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{font-size:12.5px;font-weight:600;color:var(--muted);background:var(--panel-2);
+    border:1px solid var(--line);padding:7px 13px;border-radius:9px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .chip:hover{color:var(--txt);border-color:var(--line-strong)}
+  .chip.active{color:#fff;background:var(--grad);border-color:transparent;box-shadow:0 4px 14px rgba(255,109,0,.3)}
+  input[type=date]{background:var(--panel-2);border:1px solid var(--line);color:var(--txt);
+    padding:7px 10px;border-radius:9px;font-family:inherit;font-size:12.5px;color-scheme:dark}
+  input[type=date]:focus{outline:none;border-color:var(--o2)}
+  .date-sep{color:var(--muted-2);align-self:center;padding-bottom:6px}
+  .imovel-chips{display:flex;gap:6px;flex-wrap:wrap}
+  .reset-btn{margin-left:auto;font-size:12px;color:var(--muted);background:transparent;border:1px solid var(--line);
+    padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:600;transition:.15s}
+  .reset-btn:hover{color:var(--txt);border-color:var(--red);color:var(--red)}
+
+  /* KPI GRID */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:14px}
+  .kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:17px 18px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--grad);opacity:.0;transition:.2s}
+  .kpi:hover::before{opacity:1}
+  .kpi .k-label{font-size:11.5px;color:var(--muted);font-weight:600;display:flex;align-items:center;gap:7px}
+  .kpi .k-ico{width:26px;height:26px;border-radius:8px;background:var(--grad-soft);display:grid;place-items:center;font-size:13px}
+  .kpi .k-val{font-size:25px;font-weight:800;letter-spacing:-.02em;margin-top:12px;line-height:1}
+  .kpi .k-foot{font-size:11.5px;color:var(--muted-2);margin-top:7px}
+
+  /* SECTIONS */
+  section{margin:30px 0}
+  .sec-head{display:flex;align-items:center;gap:11px;margin-bottom:16px}
+  .sec-head h2{font-size:17px;font-weight:700;letter-spacing:-.01em}
+  .sec-head .bar{width:4px;height:19px;background:var(--grad);border-radius:3px}
+  .sec-head .hint{font-size:12px;color:var(--muted-2);margin-left:auto;font-weight:500}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:20px}
+  .grid-2{display:grid;grid-template-columns:1.15fr .85fr;gap:18px}
+  .grid-funnel{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+
+  /* FUNNEL */
+  .funnel{display:flex;flex-direction:column;gap:11px}
+  .fstep{position:relative;border-radius:12px;padding:15px 18px;overflow:hidden;border:1px solid var(--line)}
+  .fstep .fbg{position:absolute;inset:0;background:var(--grad-soft);z-index:0}
+  .fstep .frow{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center}
+  .fstep .fname{font-size:12.5px;color:var(--muted);font-weight:600}
+  .fstep .fnum{font-size:23px;font-weight:800;letter-spacing:-.02em;margin-top:3px}
+  .fstep .frate{text-align:right;font-size:12px}
+  .fstep .frate b{font-size:16px;font-weight:800;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .fstep .frate span{display:block;color:var(--muted-2);font-size:10.5px;margin-top:2px}
+  .farrow{text-align:center;color:var(--muted-2);font-size:13px;margin:-4px 0}
+
+  /* TABLES */
+  .tbl-wrap{overflow-x:auto;border-radius:12px;border:1px solid var(--line)}
+  table{width:100%;border-collapse:collapse;font-size:13px;min-width:560px}
+  thead th{background:var(--panel-2);text-align:right;padding:12px 14px;font-size:10.5px;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--muted);font-weight:700;white-space:nowrap;cursor:pointer;user-select:none}
+  thead th:first-child{text-align:left}
+  thead th.sorted{color:var(--o2)}
+  thead th .arr{opacity:.5;font-size:9px;margin-left:3px}
+  tbody td{padding:13px 14px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+  tbody td:first-child{text-align:left;font-weight:600}
+  tbody tr:hover{background:rgba(255,255,255,.02)}
+  .rankbadge{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;font-size:11px;font-weight:800;
+    background:var(--panel-2);color:var(--muted);margin-right:9px;border:1px solid var(--line)}
+  .rankbadge.r1{background:var(--grad);color:#fff;border-color:transparent}
+  .rankbadge.r2{background:rgba(255,145,0,.2);color:var(--o2)}
+  .rankbadge.r3{background:rgba(255,145,0,.12);color:var(--o2)}
+  .tag{display:inline-block;font-size:11px;font-weight:600;padding:3px 9px;border-radius:7px;
+    background:var(--grad-soft);color:var(--o2);border:1px solid rgba(255,145,0,.2)}
+  .iglink{color:var(--blue);text-decoration:none;font-size:12px;font-weight:600}
+  .iglink:hover{text-decoration:underline}
+  .mini{color:var(--muted-2);font-size:11px;font-weight:500}
+  .good{color:var(--green)} .bad{color:var(--red)}
+
+  /* PROPERTY CARDS */
+  .prop-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+  .prop-card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:17px;cursor:pointer;transition:.15s}
+  .prop-card:hover{border-color:var(--line-strong);transform:translateY(-2px)}
+  .prop-card.dim{opacity:.4}
+  .prop-card .pc-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+  .prop-card .pc-name{font-weight:700;font-size:14px}
+  .prop-card .pc-rank{font-size:10px;font-weight:800;color:var(--o2);background:var(--grad-soft);padding:3px 8px;border-radius:6px}
+  .prop-card .pc-lead{font-size:24px;font-weight:800;line-height:1}
+  .prop-card .pc-lead small{font-size:12px;color:var(--muted);font-weight:600}
+  .prop-card .pc-stats{display:flex;gap:14px;margin-top:13px;padding-top:13px;border-top:1px solid var(--line)}
+  .prop-card .pc-stat{flex:1}
+  .prop-card .pc-stat .v{font-size:14px;font-weight:700}
+  .prop-card .pc-stat .l{font-size:10px;color:var(--muted-2);margin-top:2px}
+
+  .chart-box{position:relative;height:300px}
+  .chart-box.sm{height:260px}
+
+  footer{margin:40px 0 30px;padding-top:22px;border-top:1px solid var(--line);
+    display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;color:var(--muted-2);font-size:12px}
+  footer a{color:var(--muted);text-decoration:none}
+  footer a:hover{color:var(--o2)}
+
+  .empty{text-align:center;padding:50px;color:var(--muted-2)}
+
+  @media(max-width:980px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .grid-2,.grid-funnel{grid-template-columns:1fr}
+    .prop-grid{grid-template-columns:repeat(2,1fr)}
+    .hero h1{font-size:24px}
+    .filters{top:67px}
+  }
+  @media(max-width:560px){
+    .kpis{grid-template-columns:repeat(2,1fr)}
+    .prop-grid{grid-template-columns:1fr}
+    .brand .name{font-size:18px}
+    .top-meta{display:none}
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap top-in">
+    <div class="brand">
+      <img src="assets/symbol.png" alt="Nexus" />
+      <div>
+        <div class="name"><b>Nexus</b> Propriedades</div>
+        <div class="sub">CRECI 28189 J · TRÁFEGO PAGO META</div>
+      </div>
+    </div>
+    <div class="top-meta">
+      <span class="pill"><span class="dot"></span> Dados ativos</span>
+      <div style="margin-top:6px">Atualizado <b id="lastUpdate">—</b></div>
+    </div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="hero">
+    <h1>Performance de Campanhas</h1>
+    <p>Visão consolidada e por imóvel das campanhas de mensagem no Instagram/Meta. Filtre por período e por imóvel para analisar o funil, comparar propriedades e identificar os melhores criativos.</p>
+  </div>
+
+  <!-- FILTERS -->
+  <div class="filters" id="filterBar">
+    <div class="fgroup">
+      <label>Período</label>
+      <div class="presets" id="datePresets">
+        <button class="chip active" data-range="all">Tudo</button>
+        <button class="chip" data-range="3">Últimos 3d</button>
+        <button class="chip" data-range="7">Últimos 7d</button>
+      </div>
+    </div>
+    <div class="fgroup">
+      <label>De</label>
+      <input type="date" id="dateFrom" />
+    </div>
+    <div class="fgroup">
+      <label>Até</label>
+      <input type="date" id="dateTo" />
+    </div>
+    <div class="fgroup" style="flex:1;min-width:260px">
+      <label>Imóvel / Campanha</label>
+      <div class="imovel-chips" id="imovelChips"></div>
+    </div>
+    <button class="reset-btn" id="resetBtn">↺ Limpar filtros</button>
+  </div>
+
+  <!-- KPIs -->
+  <div class="kpis" id="kpis"></div>
+  <div class="kpis" id="kpis2" style="margin-bottom:0"></div>
+
+  <!-- FUNNEL + TIMESERIES -->
+  <section>
+    <div class="sec-head"><div class="bar"></div><h2>Funil de Conversão</h2>
+      <span class="hint">Impressões → Cliques → Conversas iniciadas</span></div>
+    <div class="grid-funnel">
+      <div class="panel">
+        <div class="funnel" id="funnel"></div>
+      </div>
+      <div class="panel">
+        <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:14px">Investimento × Conversas por dia</div>
+        <div class="chart-box sm"><canvas id="tsChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROPERTY RANKING -->
+  <section>
+    <div class="sec-head"><div class="bar"></div><h2>Ranking de Imóveis</h2>
+      <span class="hint">Clique num card para filtrar · ordenado por conversas</span></div>
+    <div class="prop-grid" id="propCards"></div>
+  </section>
+
+  <section>
+    <div class="grid-2">
+      <div class="panel">
+        <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:14px">Conversas por imóvel</div>
+        <div class="chart-box"><canvas id="propLeadChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <div style="font-size:13px;font-weight:600;color:var(--muted);margin-bottom:14px">Custo por conversa (R$) — quanto menor, melhor</div>
+        <div class="chart-box"><canvas id="propCplChart"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PROPERTY TABLE -->
+  <section>
+    <div class="sec-head"><div class="bar"></div><h2>Detalhamento por Imóvel</h2>
+      <span class="hint">Clique nos cabeçalhos para ordenar</span></div>
+    <div class="panel" style="padding:0">
+      <div class="tbl-wrap"><table id="propTable"></table></div>
+    </div>
+  </section>
+
+  <!-- CREATIVE RANKING -->
+  <section>
+    <div class="sec-head"><div class="bar"></div><h2>Ranking de Criativos</h2>
+      <span class="hint">Por anúncio (post do Instagram) · ordenado por conversas</span></div>
+    <div class="panel" style="padding:0">
+      <div class="tbl-wrap"><table id="creativeTable"></table></div>
+    </div>
+  </section>
+
+  <!-- RAW TABLE -->
+  <section>
+    <div class="sec-head"><div class="bar"></div><h2>Dados Completos (dia a dia)</h2>
+      <span class="hint" id="rawCount"></span></div>
+    <div class="panel" style="padding:0">
+      <div class="tbl-wrap"><table id="rawTable"></table></div>
+    </div>
+  </section>
+
+  <footer>
+    <div>© <span id="yr"></span> Nexus Propriedades · CRECI 28189 J — Dashboard de tráfego pago</div>
+    <div>Fonte: Meta Ads · Atualização manual via planilha</div>
+  </footer>
+</div>
+
+<script>
+/* ============ DATASET (embutido — sincronizado da planilha) ============ */
+const CSV = `Date,Campaign Name,"Spend (Cost, Amount Spent)",Action Link Clicks,CTR (Clickthrough Rate),Impressions,CPM (Cost per 1000 Impressions),Action Messaging Conversations Started (Onsite Conversion),Instagram Permalink URL
+2026-05-27,HOLA305B - PELOTAS - MENSAGEM - AUTO,"13,44",8,"1,66205",722,"18,614958",1,https://www.instagram.com/p/DY1_-SWgAE1/
+2026-05-27,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,"3,75",2,"0,813008",246,"15,243902",0,https://www.instagram.com/p/DY2A_X1AIde/
+2026-05-27,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,"5,9",7,"2,439024",410,"14,390244",1,https://www.instagram.com/p/DY2A_AVAGVL/
+2026-05-27,VEREDAS - PELOTAS - MENSAGEM - AUTO,"9,71",2,"0,429185",699,"13,891273",0,https://www.instagram.com/p/DY2BhUFAKLI/
+2026-05-28,HOLA305B - PELOTAS - MENSAGEM - AUTO,"10,57",4,"0,797448",627,"16,858054",0,https://www.instagram.com/p/DY1_-SWgAE1/
+2026-05-28,J09 - PELOTAS - MENSAGEM - AUTO,"0,55",2,8,25,22,0,https://www.instagram.com/p/DY5ZI3-AB33/
+2026-05-28,J09 - PELOTAS - MENSAGEM - AUTO,"4,62",5,"5,228758",153,"30,196078",0,https://www.instagram.com/p/DXr3q87jOEm/
+2026-05-28,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,0,0,0,2,0,0,https://www.instagram.com/p/DY2A_X1AIde/
+2026-05-28,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,"14,15",5,"0,902935",886,"15,970655",1,https://www.instagram.com/p/DY2A_AVAGVL/
+2026-05-28,VEREDAS - PELOTAS - MENSAGEM - AUTO,"15,26",4,"1,014656",887,"17,204059",1,https://www.instagram.com/p/DY2BhUFAKLI/
+2026-05-29,HOLA305B - PELOTAS - MENSAGEM - AUTO,"14,66",5,"0,933333",750,"19,546667",1,https://www.instagram.com/p/DY1_-SWgAE1/
+2026-05-29,J09 - PELOTAS - MENSAGEM - AUTO,"5,85",6,"2,061856",291,"20,103093",0,https://www.instagram.com/p/DY5ZI3-AB33/
+2026-05-29,J09 - PELOTAS - MENSAGEM - AUTO,"13,15",10,"1,906412",577,"22,790295",0,https://www.instagram.com/p/DXr3q87jOEm/
+2026-05-29,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,"0,11",1,50,2,55,0,https://www.instagram.com/p/DY2A_X1AIde/
+2026-05-29,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,"13,75",6,"0,882353",1020,"13,480392",2,https://www.instagram.com/p/DY2A_AVAGVL/
+2026-05-29,VEREDAS - PELOTAS - MENSAGEM - AUTO,"12,5",4,"0,966851",724,"17,265193",0,https://www.instagram.com/p/DY2BhUFAKLI/
+2026-05-30,HOLA305B - PELOTAS - MENSAGEM - AUTO,"31,85",21,"1,608579",1492,"21,347185",1,https://www.instagram.com/p/DY1_-SWgAE1/
+2026-05-30,J09 - PELOTAS - MENSAGEM - AUTO,"0,17",1,"9,090909",11,"15,454545",0,https://www.instagram.com/p/DY5ZI3-AB33/
+2026-05-30,J09 - PELOTAS - MENSAGEM - AUTO,"20,56",8,"1,814059",882,"23,310658",1,https://www.instagram.com/p/DXr3q87jOEm/
+2026-05-30,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,"15,72",8,"1,101101",999,"15,735736",0,https://www.instagram.com/p/DY2A_AVAGVL/
+2026-05-30,VEREDAS - PELOTAS - MENSAGEM - AUTO,"15,72",7,"1,287001",777,"20,23166",1,https://www.instagram.com/p/DY2BhUFAKLI/
+2026-05-31,HOLA305B - PELOTAS - MENSAGEM - AUTO,"20,78",4,"0,882353",1020,"20,372549",0,https://www.instagram.com/p/DY1_-SWgAE1/
+2026-05-31,J09 - PELOTAS - MENSAGEM - AUTO,"0,58",0,0,24,"24,166667",0,https://www.instagram.com/p/DY5ZI3-AB33/
+2026-05-31,J09 - PELOTAS - MENSAGEM - AUTO,"18,23",11,"2,183908",870,"20,954023",0,https://www.instagram.com/p/DXr3q87jOEm/
+2026-05-31,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,"1,27",0,0,51,"24,901961",0,https://www.instagram.com/p/DY2A_X1AIde/
+2026-05-31,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,"14,65",8,"0,721732",1247,"11,748196",0,https://www.instagram.com/p/DY2A_AVAGVL/
+2026-05-31,VEREDAS - PELOTAS - MENSAGEM - AUTO,"14,75",10,"1,355422",664,"22,213855",0,https://www.instagram.com/p/DY2BhUFAKLI/
+2026-06-01,HOLA305B - PELOTAS - MENSAGEM - AUTO,"12,51",1,"0,802139",748,"16,724599",0,https://www.instagram.com/p/DY1_-SWgAE1/
+2026-06-01,J09 - PELOTAS - MENSAGEM - AUTO,"14,86",8,"1,889764",635,"23,401575",1,https://www.instagram.com/p/DXr3q87jOEm/
+2026-06-01,LAS ACÁCIAS - PELOTAS - MENSAGEM - AUTO,"7,29",4,"0,571429",700,"10,414286",0,https://www.instagram.com/p/DY2A_AVAGVL/
+2026-06-01,VEREDAS - PELOTAS - MENSAGEM - AUTO,"7,2",2,"1,420455",352,"20,454545",0,https://www.instagram.com/p/DY2BhUFAKLI/`;
+
+/* ============ PARSE ============ */
+function parseCSV(text){
+  const lines = text.trim().split(/\r?\n/);
+  const rows = [];
+  for(let i=1;i<lines.length;i++){
+    const c = splitCSVLine(lines[i]);
+    if(c.length<9) continue;
+    const num = s => parseFloat(String(s).replace(/\./g,'').replace(',','.'))||0;
+    // CTR/CPM can contain dot-as-thousand or comma decimal; handle both
+    const ptNum = s => { s=String(s).trim(); if(s.includes(',')) return parseFloat(s.replace(/\./g,'').replace(',','.'))||0; return parseFloat(s)||0; };
+    const campaign = c[1].trim();
+    const imovel = campaign.split(' - ')[0].trim();
+    const url = c[8].trim();
+    const m = url.match(/\/p\/([^\/]+)/);
+    rows.push({
+      date: c[0].trim(),
+      campaign, imovel,
+      spend: ptNum(c[2]),
+      clicks: parseInt(c[3])||0,
+      ctr: ptNum(c[4]),
+      impr: parseInt(c[5])||0,
+      cpm: ptNum(c[6]),
+      conv: parseInt(c[7])||0,
+      url, creativeId: m?m[1]:url
+    });
+  }
+  return rows;
+}
+function splitCSVLine(line){
+  const out=[];let cur='';let q=false;
+  for(let i=0;i<line.length;i++){const ch=line[i];
+    if(ch==='"'){ if(q&&line[i+1]==='"'){cur+='"';i++;} else q=!q; }
+    else if(ch===','&&!q){out.push(cur);cur='';}
+    else cur+=ch;
+  }
+  out.push(cur);return out;
+}
+
+const ALL = parseCSV(CSV);
+const IMOVEIS = [...new Set(ALL.map(r=>r.imovel))].sort();
+const DATES = [...new Set(ALL.map(r=>r.date))].sort();
+const MINDATE = DATES[0], MAXDATE = DATES[DATES.length-1];
+
+/* palette per imovel */
+const PALETTE = ['#FF6D00','#FF9100','#FFB547','#FF4D00','#E85D04','#FAA307'];
+const COLOR = {}; IMOVEIS.forEach((im,i)=>COLOR[im]=PALETTE[i%PALETTE.length]);
+
+/* ============ STATE ============ */
+const state = { from:MINDATE, to:MAXDATE, imoveis:new Set(IMOVEIS), preset:'all' };
+
+/* ============ FORMAT ============ */
+const fBRL = n => 'R$ '+n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fNum = n => n.toLocaleString('pt-BR');
+const fPct = n => n.toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2})+'%';
+const fDate = d => { const [y,m,dd]=d.split('-'); return dd+'/'+m; };
+
+/* ============ AGG ============ */
+function agg(rows){
+  const a={spend:0,clicks:0,impr:0,conv:0,n:rows.length};
+  rows.forEach(r=>{a.spend+=r.spend;a.clicks+=r.clicks;a.impr+=r.impr;a.conv+=r.conv;});
+  a.ctr = a.impr? a.clicks/a.impr*100 : 0;
+  a.cpm = a.impr? a.spend/a.impr*1000 : 0;
+  a.cpc = a.clicks? a.spend/a.clicks : 0;
+  a.cpl = a.conv? a.spend/a.conv : 0;
+  a.connRate = a.clicks? a.conv/a.clicks*100 : 0;
+  return a;
+}
+function filtered(){
+  return ALL.filter(r=> r.date>=state.from && r.date<=state.to && state.imoveis.has(r.imovel));
+}
+
+/* ============ CHARTS ============ */
+let tsChart, propLeadChart, propCplChart;
+Chart.defaults.color = '#8B919E';
+Chart.defaults.font.family = "'Inter',sans-serif";
+Chart.defaults.font.size = 11;
+
+function gradient(ctx, c1, c2){
+  const g = ctx.createLinearGradient(0,0,0,260);
+  g.addColorStop(0,c1); g.addColorStop(1,c2); return g;
+}
+
+/* ============ RENDER ============ */
+function render(){
+  const rows = filtered();
+  const A = agg(rows);
+
+  // KPIs
+  document.getElementById('kpis').innerHTML = [
+    kpi('💰','Investimento', fBRL(A.spend), A.n+' registros'),
+    kpi('👁️','Impressões', fNum(A.impr), 'alcance dos anúncios'),
+    kpi('🖱️','Cliques no link', fNum(A.clicks), 'tráfego gerado'),
+    kpi('💬','Conversas iniciadas', fNum(A.conv), 'leads no direct'),
+  ].join('');
+  document.getElementById('kpis2').innerHTML = [
+    kpi('📊','CTR médio', fPct(A.ctr), 'cliques ÷ impressões'),
+    kpi('📈','CPM', fBRL(A.cpm), 'custo por mil impressões'),
+    kpi('🎯','CPC', fBRL(A.cpc), 'custo por clique'),
+    kpi('🔥','Custo por conversa', A.conv? fBRL(A.cpl):'—', 'CPL — invest. ÷ leads'),
+  ].join('');
+
+  renderFunnel(A);
+  renderTimeseries(rows);
+  renderPropCards(rows);
+  renderPropCharts(rows);
+  renderPropTable(rows);
+  renderCreativeTable(rows);
+  renderRawTable(rows);
+}
+
+function kpi(ico,label,val,foot){
+  return `<div class="kpi"><div class="k-label"><span class="k-ico">${ico}</span>${label}</div>
+    <div class="k-val">${val}</div><div class="k-foot">${foot}</div></div>`;
+}
+
+function renderFunnel(A){
+  const ctrPct = A.impr? (A.clicks/A.impr*100):0;
+  const convPct = A.clicks? (A.conv/A.clicks*100):0;
+  const ovr = A.impr? (A.conv/A.impr*100):0;
+  document.getElementById('funnel').innerHTML = `
+    <div class="fstep"><div class="fbg"></div><div class="frow">
+      <div><div class="fname">👁️ Impressões</div><div class="fnum">${fNum(A.impr)}</div></div>
+      <div class="frate"><b>100%</b><span>topo do funil</span></div></div></div>
+    <div class="farrow">▼</div>
+    <div class="fstep"><div class="fbg"></div><div class="frow">
+      <div><div class="fname">🖱️ Cliques no link</div><div class="fnum">${fNum(A.clicks)}</div></div>
+      <div class="frate"><b>${fPct(ctrPct)}</b><span>das impressões (CTR)</span></div></div></div>
+    <div class="farrow">▼</div>
+    <div class="fstep"><div class="fbg"></div><div class="frow">
+      <div><div class="fname">💬 Conversas iniciadas</div><div class="fnum">${fNum(A.conv)}</div></div>
+      <div class="frate"><b>${fPct(convPct)}</b><span>dos cliques viram conversa</span></div></div></div>
+    <div style="margin-top:6px;padding:12px 15px;border-radius:11px;background:var(--panel-2);border:1px solid var(--line);
+      display:flex;justify-content:space-between;align-items:center">
+      <span style="font-size:12px;color:var(--muted)">Conversão geral (impressão → conversa)</span>
+      <b style="font-size:15px;background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent">${fPct(ovr)}</b>
+    </div>`;
+}
+
+function renderTimeseries(rows){
+  const byDate = {};
+  DATES.filter(d=>d>=state.from&&d<=state.to).forEach(d=>byDate[d]={spend:0,conv:0});
+  rows.forEach(r=>{ if(byDate[r.date]){byDate[r.date].spend+=r.spend;byDate[r.date].conv+=r.conv;} });
+  const labels = Object.keys(byDate).sort();
+  const ctx = document.getElementById('tsChart').getContext('2d');
+  if(tsChart) tsChart.destroy();
+  tsChart = new Chart(ctx,{
+    data:{ labels:labels.map(fDate),
+      datasets:[
+        {type:'bar',label:'Investimento (R$)',yAxisID:'y',data:labels.map(d=>byDate[d].spend),
+         backgroundColor:gradient(ctx,'rgba(255,109,0,.85)','rgba(255,145,0,.35)'),borderRadius:6,maxBarThickness:34,order:2},
+        {type:'line',label:'Conversas',yAxisID:'y1',data:labels.map(d=>byDate[d].conv),
+         borderColor:'#4C8DFF',backgroundColor:'#4C8DFF',tension:.35,borderWidth:2.5,pointRadius:4,pointBackgroundColor:'#4C8DFF',order:1}
+      ]},
+    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{labels:{usePointStyle:true,boxWidth:8,padding:14}},
+        tooltip:{callbacks:{label:c=>c.dataset.yAxisID==='y'?' '+fBRL(c.parsed.y):' '+c.parsed.y+' conversas'}}},
+      scales:{
+        x:{grid:{display:false}},
+        y:{position:'left',grid:{color:'rgba(255,255,255,.05)'},ticks:{callback:v=>'R$'+v}},
+        y1:{position:'right',grid:{drawOnChartArea:false},ticks:{precision:0},beginAtZero:true}
+      }}
+  });
+}
+
+function byImovel(rows){
+  const map={};
+  rows.forEach(r=>{ (map[r.imovel] ??= []).push(r); });
+  return Object.entries(map).map(([im,rs])=>({im,...agg(rs)}))
+    .sort((a,b)=> b.conv-a.conv || a.cpl-b.cpl || b.spend-a.spend);
+}
+
+function renderPropCards(rows){
+  const data = byImovel(rows);
+  const el = document.getElementById('propCards');
+  if(!data.length){ el.innerHTML='<div class="empty" style="grid-column:1/-1">Sem dados no filtro atual.</div>'; return; }
+  el.innerHTML = data.map((d,i)=>`
+    <div class="prop-card" data-im="${d.im}">
+      <div class="pc-top"><span class="pc-name">${d.im}</span>
+        <span class="pc-rank">#${i+1}</span></div>
+      <div class="pc-lead">${d.conv}<small> conversas</small></div>
+      <div class="pc-stats">
+        <div class="pc-stat"><div class="v">${fBRL(d.spend)}</div><div class="l">investido</div></div>
+        <div class="pc-stat"><div class="v">${d.conv?fBRL(d.cpl):'—'}</div><div class="l">custo/conversa</div></div>
+        <div class="pc-stat"><div class="v">${fPct(d.ctr)}</div><div class="l">CTR</div></div>
+      </div>
+    </div>`).join('');
+  el.querySelectorAll('.prop-card').forEach(c=>c.onclick=()=>{
+    const im=c.dataset.im;
+    if(state.imoveis.size===IMOVEIS.length){ state.imoveis=new Set([im]); }
+    else if(state.imoveis.has(im)&&state.imoveis.size===1){ state.imoveis=new Set(IMOVEIS); }
+    else { state.imoveis=new Set([im]); }
+    syncImovelChips(); render();
+  });
+}
+
+function renderPropCharts(rows){
+  const data = byImovel(rows);
+  const labels = data.map(d=>d.im);
+  const colors = labels.map(im=>COLOR[im]);
+  // leads
+  let c1=document.getElementById('propLeadChart').getContext('2d');
+  if(propLeadChart)propLeadChart.destroy();
+  propLeadChart=new Chart(c1,{type:'bar',
+    data:{labels,datasets:[{label:'Conversas',data:data.map(d=>d.conv),backgroundColor:colors,borderRadius:8,maxBarThickness:60}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+      scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(255,255,255,.05)'},ticks:{precision:0}}}}});
+  // cpl
+  let c2=document.getElementById('propCplChart').getContext('2d');
+  if(propCplChart)propCplChart.destroy();
+  propCplChart=new Chart(c2,{type:'bar',
+    data:{labels,datasets:[{label:'Custo/conversa',data:data.map(d=>d.conv?d.cpl:null),
+      backgroundColor:colors.map(c=>c+'cc'),borderRadius:8,maxBarThickness:60}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},
+      tooltip:{callbacks:{label:c=>c.parsed.y==null?'sem conversas':' '+fBRL(c.parsed.y)}}},
+      scales:{x:{grid:{display:false}},y:{beginAtZero:true,grid:{color:'rgba(255,255,255,.05)'},ticks:{callback:v=>'R$'+v}}}}});
+}
+
+let propSort={key:'conv',dir:-1};
+function renderPropTable(rows){
+  const data = byImovel(rows);
+  const cols=[['im','Imóvel'],['spend','Investido'],['impr','Impressões'],['clicks','Cliques'],
+    ['ctr','CTR'],['cpc','CPC'],['conv','Conversas'],['cpl','Custo/Conv'],['connRate','Cliq→Conv']];
+  data.sort((a,b)=>{const k=propSort.key;let x=a[k],y=b[k];if(typeof x==='string')return propSort.dir*x.localeCompare(y);return propSort.dir*(x-y);});
+  const fmt={im:v=>v,spend:fBRL,impr:fNum,clicks:fNum,ctr:fPct,cpc:fBRL,conv:fNum,cpl:v=>v?fBRL(v):'—',connRate:fPct};
+  const t=document.getElementById('propTable');
+  t.innerHTML=`<thead><tr>${cols.map(([k,l])=>`<th data-k="${k}" class="${propSort.key===k?'sorted':''}">${l}${propSort.key===k?`<span class="arr">${propSort.dir<0?'▼':'▲'}</span>`:''}</th>`).join('')}</tr></thead>
+    <tbody>${data.map((d,i)=>`<tr>${cols.map(([k])=>{
+      if(k==='im')return `<td><span class="rankbadge ${i<3?'r'+(i+1):''}">${i+1}</span>${d.im}</td>`;
+      return `<td>${fmt[k](d[k])}</td>`;}).join('')}</tr>`).join('')}</tbody>`;
+  t.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;
+    if(propSort.key===k)propSort.dir*=-1;else{propSort.key=k;propSort.dir=k==='im'?1:-1;}renderPropTable(filtered());});
+}
+
+let creSort={key:'conv',dir:-1};
+function byCreative(rows){
+  const map={};
+  rows.forEach(r=>{ (map[r.creativeId] ??= {id:r.creativeId,url:r.url,imovel:r.imovel,rows:[]}).rows.push(r); });
+  return Object.values(map).map(o=>({...o,...agg(o.rows)}));
+}
+function renderCreativeTable(rows){
+  let data = byCreative(rows);
+  const cols=[['imovel','Criativo / Imóvel'],['spend','Investido'],['impr','Impressões'],['clicks','Cliques'],
+    ['ctr','CTR'],['conv','Conversas'],['cpl','Custo/Conv'],['url','Post']];
+  data.sort((a,b)=>{const k=creSort.key;let x=a[k],y=b[k];if(typeof x==='string')return creSort.dir*x.localeCompare(y);return creSort.dir*(x-y);});
+  const t=document.getElementById('creativeTable');
+  t.innerHTML=`<thead><tr>${cols.map(([k,l])=>`<th data-k="${k}" class="${creSort.key===k?'sorted':''}">${l}${creSort.key===k?`<span class="arr">${creSort.dir<0?'▼':'▲'}</span>`:''}</th>`).join('')}</tr></thead>
+    <tbody>${data.map((d,i)=>`<tr>
+      <td><span class="rankbadge ${i<3?'r'+(i+1):''}">${i+1}</span><span class="tag">${d.imovel}</span> <span class="mini">${d.id}</span></td>
+      <td>${fBRL(d.spend)}</td><td>${fNum(d.impr)}</td><td>${fNum(d.clicks)}</td>
+      <td>${fPct(d.ctr)}</td><td>${fNum(d.conv)}</td><td>${d.conv?fBRL(d.cpl):'—'}</td>
+      <td><a class="iglink" href="${d.url}" target="_blank" rel="noopener">ver ↗</a></td></tr>`).join('')}</tbody>`;
+  t.querySelectorAll('th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;
+    if(k==='url')return; if(creSort.key===k)creSort.dir*=-1;else{creSort.key=k;creSort.dir=(k==='imovel')?1:-1;}renderCreativeTable(filtered());});
+}
+
+function renderRawTable(rows){
+  const data=[...rows].sort((a,b)=> a.date<b.date?1:a.date>b.date?-1:b.spend-a.spend);
+  document.getElementById('rawCount').textContent = data.length+' registros';
+  const t=document.getElementById('rawTable');
+  t.innerHTML=`<thead><tr><th>Data</th><th>Imóvel</th><th>Invest.</th><th>Impr.</th><th>Cliques</th><th>CTR</th><th>CPM</th><th>Conversas</th><th>Post</th></tr></thead>
+    <tbody>${data.map(r=>`<tr>
+      <td>${fDate(r.date)}</td><td><span class="tag">${r.imovel}</span></td>
+      <td>${fBRL(r.spend)}</td><td>${fNum(r.impr)}</td><td>${fNum(r.clicks)}</td>
+      <td>${fPct(r.ctr)}</td><td>${fBRL(r.cpm)}</td>
+      <td>${r.conv>0?'<b class="good">'+r.conv+'</b>':'0'}</td>
+      <td><a class="iglink" href="${r.url}" target="_blank" rel="noopener">↗</a></td></tr>`).join('')}</tbody>`;
+}
+
+/* ============ FILTER UI ============ */
+function buildImovelChips(){
+  const el=document.getElementById('imovelChips');
+  el.innerHTML = `<button class="chip" data-all="1">Todos</button>` +
+    IMOVEIS.map(im=>`<button class="chip" data-im="${im}">${im}</button>`).join('');
+  el.querySelectorAll('.chip').forEach(c=>c.onclick=()=>{
+    if(c.dataset.all){ state.imoveis=new Set(IMOVEIS); }
+    else { const im=c.dataset.im;
+      if(state.imoveis.size===IMOVEIS.length){ state.imoveis=new Set([im]); }
+      else if(state.imoveis.has(im)){ state.imoveis.delete(im); if(!state.imoveis.size)state.imoveis=new Set(IMOVEIS); }
+      else state.imoveis.add(im);
+    }
+    syncImovelChips(); render();
+  });
+  syncImovelChips();
+}
+function syncImovelChips(){
+  const all = state.imoveis.size===IMOVEIS.length;
+  document.querySelectorAll('#imovelChips .chip').forEach(c=>{
+    if(c.dataset.all) c.classList.toggle('active', all);
+    else c.classList.toggle('active', !all && state.imoveis.has(c.dataset.im));
+  });
+}
+function setPreset(p){
+  state.preset=p;
+  document.querySelectorAll('#datePresets .chip').forEach(c=>c.classList.toggle('active',c.dataset.range===p));
+  if(p==='all'){ state.from=MINDATE; state.to=MAXDATE; }
+  else { const n=parseInt(p); const idx=Math.max(0,DATES.length-n); state.from=DATES[idx]; state.to=MAXDATE; }
+  document.getElementById('dateFrom').value=state.from;
+  document.getElementById('dateTo').value=state.to;
+  render();
+}
+
+/* ============ INIT ============ */
+function init(){
+  document.getElementById('yr').textContent='2026';
+  document.getElementById('lastUpdate').textContent = fDate(MAXDATE)+'/2026';
+  const df=document.getElementById('dateFrom'), dt=document.getElementById('dateTo');
+  df.min=dt.min=MINDATE; df.max=dt.max=MAXDATE; df.value=MINDATE; dt.value=MAXDATE;
+  df.onchange=()=>{state.from=df.value;clearPreset();render();};
+  dt.onchange=()=>{state.to=dt.value;clearPreset();render();};
+  document.querySelectorAll('#datePresets .chip').forEach(c=>c.onclick=()=>setPreset(c.dataset.range));
+  document.getElementById('resetBtn').onclick=()=>{state.imoveis=new Set(IMOVEIS);setPreset('all');syncImovelChips();};
+  buildImovelChips();
+  render();
+}
+function clearPreset(){ state.preset=null; document.querySelectorAll('#datePresets .chip').forEach(c=>c.classList.remove('active')); }
+init();
+</script>
+</body>
+</html>
